@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_metrology_inspector/main.dart';
+import 'package:legal_metrology_inspector/models/app_role.dart';
 import 'package:legal_metrology_inspector/models/field_detail.dart';
 import 'package:legal_metrology_inspector/models/verification_result.dart';
 import 'package:legal_metrology_inspector/models/violation.dart';
+import 'package:legal_metrology_inspector/screens/inspector/start_inspection_screen.dart';
+import 'package:legal_metrology_inspector/screens/manufacturer/products_screen.dart';
 import 'package:legal_metrology_inspector/screens/result/result_screen.dart';
+import 'package:legal_metrology_inspector/screens/role_selection/role_selection_screen.dart';
+import 'package:legal_metrology_inspector/widgets/evidence_card.dart';
 import 'package:legal_metrology_inspector/widgets/field_checklist.dart';
+import 'package:legal_metrology_inspector/widgets/recommendation_card.dart';
+import 'package:legal_metrology_inspector/widgets/role_badge.dart';
 import 'package:legal_metrology_inspector/widgets/score_indicator.dart';
 import 'package:legal_metrology_inspector/widgets/status_badge.dart';
 import 'package:legal_metrology_inspector/widgets/violation_card.dart';
@@ -130,6 +137,104 @@ void main() {
       expect(find.text('COMPLIANT'), findsOneWidget);
       expect(find.text('100'), findsOneWidget);
       expect(find.text('Scan Another Commodity'), findsOneWidget);
+    });
+
+    testWidgets('RoleBadge renders Manufacturer and Inspector roles', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                RoleBadge(role: AppRole.manufacturer),
+                RoleBadge(role: AppRole.inspector),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('MANUFACTURER'), findsOneWidget);
+      expect(find.text('INSPECTOR'), findsOneWidget);
+    });
+
+    testWidgets('EvidenceCard renders explainable compliance chain', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EvidenceCard(
+              fieldKey: 'mrp',
+              fieldTitle: 'MRP (Maximum Retail Price)',
+              fieldDetail: FieldDetail(value: '350.00', confidence: 0.96, status: 'PASS'),
+              ruleReference: 'Rule 6(1)(e): MRP inclusive of all taxes',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('MRP (Maximum Retail Price)'), findsOneWidget);
+      expect(find.text('"350.00"'), findsOneWidget);
+      expect(find.text('PASS (96%)'), findsOneWidget);
+      expect(find.text('Rule 6(1)(e): MRP inclusive of all taxes'), findsOneWidget);
+    });
+
+    testWidgets('RecommendationCard renders remediation guidance for violations', (WidgetTester tester) async {
+      final violation = Violation(
+        ruleId: 'MRP_001',
+        field: 'mrp',
+        detectedValue: '',
+        severity: 'HIGH',
+        reason: 'MRP declaration is missing.',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RecommendationCard(
+              violations: [violation],
+              unreadableFields: const ['net_quantity'],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Manufacturer Remediation Steps'), findsOneWidget);
+    });
+
+    testWidgets('ProductsScreen renders catalog with sample products', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ProductsScreen(),
+        ),
+      );
+
+      expect(find.text('Product Catalog'), findsOneWidget);
+      expect(find.text('Organic California Almonds'), findsOneWidget);
+      expect(find.text('Premium Assam CTC Tea'), findsOneWidget);
+    });
+
+    testWidgets('StartInspectionScreen renders establishment form fields', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: StartInspectionScreen(),
+        ),
+      );
+
+      expect(find.text('Field Inspection'), findsOneWidget);
+      expect(find.text('Store / Establishment Name *'), findsOneWidget);
+      expect(find.text('Inspection Location / Address *'), findsOneWidget);
+      expect(find.text('Proceed to Capture Package'), findsOneWidget);
+    });
+
+    testWidgets('RoleSelectionScreen renders workspace choices', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RoleSelectionScreen(),
+        ),
+      );
+
+      expect(find.text('Choose your workspace'), findsOneWidget);
+      expect(find.text('Manufacturer Workspace'), findsOneWidget);
+      expect(find.text('Field Inspector Workspace'), findsOneWidget);
     });
   });
 }
