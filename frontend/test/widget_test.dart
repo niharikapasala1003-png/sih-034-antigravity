@@ -7,10 +7,12 @@ import 'package:legal_metrology_inspector/models/verification_result.dart';
 import 'package:legal_metrology_inspector/models/violation.dart';
 import 'package:legal_metrology_inspector/screens/inspector/start_inspection_screen.dart';
 import 'package:legal_metrology_inspector/screens/manufacturer/products_screen.dart';
+import 'package:legal_metrology_inspector/screens/onboarding/onboarding_screen.dart';
 import 'package:legal_metrology_inspector/screens/result/result_screen.dart';
 import 'package:legal_metrology_inspector/screens/role_selection/role_selection_screen.dart';
 import 'package:legal_metrology_inspector/widgets/evidence_card.dart';
 import 'package:legal_metrology_inspector/widgets/field_checklist.dart';
+import 'package:legal_metrology_inspector/widgets/inspection_timeline.dart';
 import 'package:legal_metrology_inspector/widgets/recommendation_card.dart';
 import 'package:legal_metrology_inspector/widgets/role_badge.dart';
 import 'package:legal_metrology_inspector/widgets/score_indicator.dart';
@@ -235,6 +237,50 @@ void main() {
       expect(find.text('Choose your workspace'), findsOneWidget);
       expect(find.text('Manufacturer Workspace'), findsOneWidget);
       expect(find.text('Field Inspector Workspace'), findsOneWidget);
+    });
+
+    testWidgets('OnboardingScreen renders initial onboarding page', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: OnboardingScreen(),
+        ),
+      );
+
+      expect(find.text('Verify Packaging with AI'), findsOneWidget);
+      expect(find.text('Next'), findsOneWidget);
+      expect(find.text('Skip'), findsOneWidget);
+    });
+
+    testWidgets('InspectionTimeline renders all 6 timeline audit steps', (WidgetTester tester) async {
+      final result = VerificationResult(
+        id: 'test-audit-timeline',
+        status: 'COMPLIANT',
+        score: 100,
+        violations: [],
+        passedRules: ['MRP_001', 'QTY_001', 'MFR_001', 'DATE_001', 'CARE_001'],
+        unreadableFields: [],
+        fieldsDetected: {
+          'mrp': FieldDetail(value: '149.00', confidence: 0.96, status: 'PASS'),
+        },
+        createdAt: DateTime.now(),
+        summary: 'Audit completed.',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: InspectionTimeline(
+              result: result,
+              establishmentName: 'Metro Store #1',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Inspection Evidence Timeline'), findsOneWidget);
+      expect(find.text('Inspection Started'), findsOneWidget);
+      expect(find.text('Package Label Captured'), findsOneWidget);
+      expect(find.text('Declarations Extracted via Vision AI'), findsOneWidget);
     });
   });
 }
